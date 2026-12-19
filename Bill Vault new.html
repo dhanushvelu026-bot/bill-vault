@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bill Vault</title>
+<meta name="claude:search" content="Bill Vault is a personal bill and spending tracker with a vault door logo on a warm white background. It keeps fixed monthly bills (rent, electricity, water, data) that can be edited but not removed, notes extra charges like hotel stays and sudden purchases, analyses UPI payments and checks if you can cover the month's bills, has a separate page for mobile and gadget bills with warranty dates, lets you attach a photo of each bill, and opens your UPI app to pay a bill with the amount filled in. Also known as a bill organizer, expense tracker or warranty tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a vault door beside a left-aligned hero; below it the working ledger (fixed bills, other bills), extra charges, UPI analysis; a separate gadget-bills page at #gadgets. Warm white page, deep steel ink, brass used sparingly. */
+:root{
+  --paper:#FBF7EF; --paper-2:#F3ECDF; --card:#FFFDF9; --ink:#15282B; --steel:#2C4448; --brass:#B8862F; --brass-text:#7A5614; --line:#E3D9C6;
+  --ok:#2F7D5B; --warn:#A8651A; --bad:#B03F2D;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; --body:"Instrument Sans","Helvetica Neue",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.05;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="vault-mark" viewBox="0 0 64 64">
+      <rect x="2" y="2" width="60" height="60" rx="15" fill="#15282B"/>
+      <rect x="6" y="6" width="52" height="52" rx="11" fill="none" stroke="#2C4448" stroke-width="2"/>
+      <circle cx="32" cy="32" r="19" fill="#1D3438" stroke="#B8862F" stroke-width="3"/>
+      <g data-ticks="32,32,15.5,18,12" stroke="#E9D3A2" stroke-width="1.5" stroke-linecap="round"></g>
+      <circle cx="32" cy="32" r="8" fill="#B8862F"/>
+      <path d="M32 24v16M24 32h16" stroke="#15282B" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="2.5" fill="#15282B"/>
+      <circle cx="11" cy="11" r="1.8" fill="#B8862F"/><circle cx="53" cy="11" r="1.8" fill="#B8862F"/>
+      <circle cx="11" cy="53" r="1.8" fill="#B8862F"/><circle cx="53" cy="53" r="1.8" fill="#B8862F"/>
+    </symbol>
+  </defs>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand svg{width:40px;height:40px;flex:none}
+.nav{display:flex;align-items:center;gap:24px;font-size:15px;font-weight:500}
+.nav a{text-decoration:none;color:var(--steel)}
+.nav a:hover{color:var(--ink)}
+.nav a.btn{color:var(--paper)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;font:600 15px var(--body);cursor:pointer;text-decoration:none;background:var(--ink);color:var(--paper);transition:transform .15s,background .15s}
+.btn:hover{background:var(--steel);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.ghost:hover{background:var(--paper-2)}
+.btn.sm{min-height:40px;padding:0 18px}
+@media (max-width:900px){.nav a.hide-s{display:none}.nav{gap:16px}}
+@media (max-width:520px){.nav a.hide-xs{display:none}.brand{font-size:20px}}
+</style>
+<style>
+.top .wrap{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:8px;gap:6px 20px}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1 1 100%;order:3;scrollbar-width:none;padding:2px 0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;text-decoration:none;color:var(--steel);font:600 14px var(--body);white-space:nowrap;transition:background .15s,color .15s}
+.tab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab:hover{background:var(--paper-2);color:var(--ink)}
+.tab[aria-current]{background:var(--ink);color:var(--paper)}
+.tab[aria-current] svg{stroke:#E2B65E}
+.view{min-height:60vh}
+@media (min-width:1080px){.tabs{flex:0 1 auto;order:0}.top .wrap{flex-wrap:nowrap;height:72px;padding:0 20px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="Bill Vault home">
+      <svg aria-hidden="true"><use href="#vault-mark"/></svg>
+      Bill Vault
+    </a>
+    <nav class="tabs" aria-label="Sections"><a class="tab" href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Home</span></a><a class="tab" href="#bills" data-tab="bills"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Monthly bills</span></a><a class="tab" href="#extras" data-tab="extras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Extra bills</span></a><a class="tab" href="#upi" data-tab="upi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg><span>UPI analyser</span></a><a class="tab" href="#pay" data-tab="pay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2" width="11" height="20" rx="3"/><path d="M10.5 18h3M9.5 8.5l2 2 3.5-4"/></svg><span>Pay with UPI</span></a><a class="tab" href="#gadgets" data-tab="gadgets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.8"/><path d="M2 20h20"/></svg><span>Gadget bills</span></a></nav>
+  </div>
+</header>
+
+<style>
+.hero{padding:64px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.eyebrow{font:500 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--brass)}
+.hero h1{font-size:clamp(44px,7vw,86px);font-weight:800;margin:20px 0 22px}
+.hero h1 em{font-style:normal;color:var(--brass-text)}
+.hero .lede{font-size:19px;max-width:30em;color:var(--steel)}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.proof{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:36px;font:400 14px var(--mono);color:var(--steel)}
+.proof span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brass);margin-right:9px}
+.door{position:relative;width:100%;max-width:470px;justify-self:center;filter:drop-shadow(0 28px 34px rgba(21,40,43,.22));cursor:pointer}
+.door svg{display:block;width:100%;height:auto}
+.door .dial{transform-origin:200px 200px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.door-note{text-align:center;margin-top:18px;font:400 13px var(--mono);color:var(--steel)}
+@media (max-width:860px){.hero{padding-top:36px}.hero .wrap{grid-template-columns:1fr;gap:36px}.door{max-width:380px}}
+</style>
+<style>
+.sec{padding:72px 0}
+.sec.tint{background:var(--paper-2);border-block:1px solid var(--line)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;margin-bottom:32px}
+.sec-head h2{font-size:clamp(32px,4.6vw,54px);font-weight:800;max-width:14em}
+.sec-head p{max-width:27em;color:var(--steel)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.tiles.four{grid-template-columns:repeat(4,1fr)}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.tile .k{font:500 12px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--steel)}
+.tile .v{font:800 clamp(24px,3.2vw,36px)/1.1 var(--display);margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.tile .s{font-size:14px;color:var(--steel);margin-top:4px}
+.tile.alert .v{color:var(--bad)}
+.tile.good .v{color:var(--ok)}
+.board{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}
+.stack{display:grid;gap:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;min-width:0}
+.panel + .panel{margin-top:0}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.toolbar h3,.panel h3{font-size:22px;font-weight:700}
+.sub{font-size:14px;color:var(--steel);margin:4px 0 8px;max-width:38em}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font:500 14px var(--body);color:var(--steel);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.list{list-style:none;margin:0;padding:0}
+.bill{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.bill:first-child{border-top:0}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--steel);background:transparent;cursor:pointer;display:grid;place-items:center;padding:0;color:var(--paper)}
+.chk[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.chk svg{width:14px;height:14px;opacity:0}
+.chk[aria-pressed="true"] svg{opacity:1}
+.bill .nm,.xr .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.bill.paid .nm{text-decoration:line-through;color:var(--steel)}
+.bill .meta{grid-column:2;font:400 13px var(--mono);color:var(--steel)}
+.bill .amt{grid-row:1;grid-column:3;font:500 16px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.pill{grid-row:2;grid-column:3;justify-self:end;font:500 12px var(--mono);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.overdue{background:#F6DCD6;color:var(--bad)}
+.pill.soon{background:#F5E4C6;color:var(--warn)}
+.pill.up{background:#E8E3D5;color:var(--steel)}
+.pill.paid{background:#D8EBE0;color:var(--ok)}
+.act{grid-row:1/3;grid-column:4;min-height:34px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--steel);cursor:pointer;font:500 14px var(--body)}
+.act:hover{background:var(--paper-2);color:var(--ink)}
+.del{grid-row:1/3;grid-column:4;width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--steel);cursor:pointer;font-size:20px;line-height:1}
+.del:hover{background:var(--paper-2);color:var(--bad)}
+.lock{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--brass-text);vertical-align:middle}
+.lock svg{width:12px;height:12px}
+.fx-edit{padding:14px 0;border-top:1px solid var(--line)}
+.fx-edit form{display:grid;grid-template-columns:2fr 1.2fr .8fr;gap:12px;align-items:end}
+.fx-edit .row-act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.empty{padding:28px 0;color:var(--steel);text-align:center}
+.tag{display:inline-block;margin-top:14px;font:400 12px var(--mono);color:var(--steel)}
+form.add{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+input,select,textarea{height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font:400 16px var(--body);color:var(--ink);width:100%}
+textarea{height:auto;min-height:96px;padding:10px 12px;font:400 14px var(--mono);resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{min-height:20px;font-size:14px;color:var(--bad)}
+.ok-msg{color:var(--ok)}
+.bars{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.bars:first-child{margin-top:0;padding-top:0;border-top:0}
+.bars h4{margin:0 0 12px;font:500 12px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--steel)}
+.bar{display:grid;grid-template-columns:104px 1fr auto;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.bar i{display:block;height:10px;border-radius:99px;background:var(--brass);min-width:4px}
+.bar span:first-child{overflow-wrap:anywhere}
+.bar span:last-child{font-family:var(--mono);font-size:13px}
+.xr{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.xr:first-child{border-top:0}
+.xr .meta{grid-column:1;font:400 13px var(--mono);color:var(--steel)}
+.xr .amt{grid-row:1;grid-column:2;font:500 16px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.xr .del{grid-row:1/3;grid-column:3}
+.xr .mark{font:500 11px var(--mono);padding:2px 8px;border-radius:99px;background:#F5E4C6;color:var(--warn);margin-left:8px;white-space:nowrap}
+.xr .note{grid-column:1/-1;font-size:14px;color:var(--steel)}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+a.app{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1.5px solid var(--ink);border-radius:14px;text-decoration:none;font-weight:600;color:var(--ink);background:var(--card);transition:transform .15s,background .15s}
+a.app small{font:400 12px var(--mono);color:var(--steel)}
+a.app:hover{transform:translateY(-1px);background:var(--paper-2)}
+a.app.primary{background:var(--ink);color:var(--paper)}
+a.app.primary small{color:#CFC8B8}
+a.app.primary:hover{background:var(--steel)}
+a.app.disabled{opacity:.4;border-color:var(--line);cursor:not-allowed}
+a.app.disabled:hover{transform:none}
+.linkbox{font:400 12px var(--mono);background:var(--paper-2);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;color:var(--steel);margin-bottom:12px}
+.after{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);display:grid;gap:12px}
+.check{display:flex;align-items:center;gap:10px;font-weight:500}
+.check input{width:20px;height:20px;accent-color:var(--ink)}
+.lnk{background:none;border:0;padding:0;font:500 13px var(--mono);color:var(--brass-text);text-decoration:underline;cursor:pointer}
+.lnk:hover{color:var(--ink)}
+input[type=file]{height:auto;padding:9px 12px;font-size:14px}
+.gthumb{width:100%;height:150px;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;background:var(--paper-2);cursor:pointer;display:block}
+.gthumb img{width:100%;height:100%;object-fit:cover;display:block}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(21,40,43,.86);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:20px;justify-items:center}
+.lb-img{min-height:0;width:100%;display:grid;place-items:center}
+.lb-img img{max-width:100%;max-height:calc(100vh - 120px);object-fit:contain;border-radius:12px;background:#fff}
+.lb-act{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw}
+@media (max-width:900px){.board{grid-template-columns:1fr}.tiles,.tiles.four{grid-template-columns:1fr 1fr}.sec{padding:56px 0}}
+@media (max-width:560px){.tiles,.tiles.four{grid-template-columns:1fr}.two{grid-template-columns:1fr}.fx-edit form{grid-template-columns:1fr}}
+</style>
+<style>
+.pagehead{padding:48px 0 8px}
+.back{display:inline-flex;align-items:center;gap:6px;font:500 14px var(--mono);text-decoration:none;color:var(--brass-text);margin-bottom:18px}
+.back:hover{text-decoration:underline}
+.pagehead h1{font-size:clamp(40px,6vw,72px);font-weight:800;margin-bottom:14px}
+.pagehead p{max-width:34em;color:var(--steel);font-size:18px}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gc{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:6px;background:var(--paper);align-content:start;min-width:0}
+.gc .top-row{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.gc .nm{font:700 19px var(--display);overflow-wrap:anywhere}
+.gc .price{font:500 16px var(--mono);white-space:nowrap}
+.gc .meta{font:400 13px var(--mono);color:var(--steel)}
+.gc .note{font-size:14px;color:var(--steel)}
+.gc .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.gc .pill{grid-row:auto;grid-column:auto}
+.gc .del{grid-row:auto;grid-column:auto}
+@media (max-width:620px){.gcards{grid-template-columns:1fr}}
+</style>
+
+<main>
+<div class="view" id="view-home">
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Personal bill organizer</p>
+      <h1>Every bill, <em>locked</em> in one place.</h1>
+      <p class="lede">Rent, electricity, water and data stay fixed in the vault. Note every extra charge, read your UPI spending, and check each month that you can still cover the bills.</p>
+      <div class="cta">
+        <a class="btn" href="#bills">Open your vault</a>
+        <a class="btn ghost" href="#gadgets">Gadget bills</a>
+      </div>
+      <div class="proof">
+        <span>Fixed bills can be edited, never removed</span>
+        <span>UPI spending analysed</span>
+        <span>Stays on your device</span>
+      </div>
+    </div>
+    <div>
+      <div class="door" id="door">
+        <svg viewBox="0 0 400 400" role="img" aria-label="A steel vault door with a brass combination dial">
+          <rect x="14" y="14" width="372" height="372" rx="44" fill="#15282B"/>
+          <rect x="30" y="30" width="340" height="340" rx="32" fill="#1B3236" stroke="#2C4448" stroke-width="3"/>
+          <g fill="#B8862F" id="bolts"></g>
+          <rect x="2" y="96" width="26" height="62" rx="8" fill="#2C4448"/>
+          <rect x="2" y="242" width="26" height="62" rx="8" fill="#2C4448"/>
+          <circle cx="200" cy="200" r="132" fill="#223C40" stroke="#2C4448" stroke-width="4"/>
+          <circle cx="200" cy="200" r="118" fill="#1B3236" stroke="#B8862F" stroke-width="6"/>
+          <g class="dial" id="dial">
+            <circle cx="200" cy="200" r="100" fill="#243F43"/>
+            <g id="dial-ticks" stroke="#E9D3A2" stroke-linecap="round"></g>
+            <g id="dial-nums" fill="#E9D3A2" font-family="IBM Plex Mono,monospace" font-size="14" text-anchor="middle"></g>
+            <g stroke="#B8862F" stroke-width="12" stroke-linecap="round">
+              <line x1="200" y1="200" x2="200" y2="132"/>
+              <line x1="200" y1="200" x2="141" y2="234"/>
+              <line x1="200" y1="200" x2="259" y2="234"/>
+            </g>
+            <g fill="#B8862F"><circle cx="200" cy="124" r="11"/><circle cx="134" cy="238" r="11"/><circle cx="266" cy="238" r="11"/></g>
+          </g>
+          <circle cx="200" cy="200" r="30" fill="#B8862F"/>
+          <circle cx="200" cy="200" r="19" fill="#15282B"/>
+          <circle cx="200" cy="200" r="6" fill="#B8862F"/>
+          <path d="M200 52 l-12 -20 h24z" fill="#B8862F"/>
+        </svg>
+      </div>
+      <p class="door-note">Scroll, or tap the door, to turn the dial.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="sec-due">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Due bills.</h2>
+      <p>Everything still to pay, soonest first. Tick a bill when it is paid, or tap Pay to open it in your UPI app. Data is saved in this browser only.</p>
+    </div>
+    <div class="tiles" aria-live="polite">
+      <div class="tile" id="tile-left"><div class="k">Bills left this month</div><div class="v" id="t-left">0</div><div class="s" id="t-left-s"></div></div>
+      <div class="tile"><div class="k">Spent so far this month</div><div class="v" id="t-spent">0</div><div class="s" id="t-spent-s"></div></div>
+      <div class="tile" id="tile-end"><div class="k">Left at month end</div><div class="v" id="t-end">–</div><div class="s" id="t-end-s"></div></div>
+    </div>
+
+    
+    <div class="panel">
+      <div class="toolbar"><h3>Still to pay</h3><a class="lnk" href="#bills">See all monthly bills</a></div>
+      <ul class="list" id="due-list"></ul>
+    </div>
+  </div>
+</section>
+<style>
+.how{padding:88px 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;list-style:none;margin:0;padding:0}
+.steps li{border-top:3px solid var(--ink);padding-top:18px}
+.steps .n{font:500 13px var(--mono);color:var(--brass-text);letter-spacing:.08em}
+.steps h3{font-size:28px;font-weight:700;margin:10px 0 10px}
+.steps p{color:var(--steel);max-width:22em}
+@media (max-width:820px){.steps{grid-template-columns:1fr}.how{padding:64px 0}}
+.priv{padding:80px 0;background:var(--ink);color:var(--paper)}
+.priv .wrap{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.priv h2{font-size:clamp(32px,4.6vw,54px);font-weight:800}
+.priv h2 em{font-style:normal;color:#E2B65E}
+.priv p{color:#CFC8B8;max-width:30em}
+.facts{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.facts li{display:flex;gap:16px;align-items:baseline;padding:16px 0;border-top:1px solid #38545A}
+.facts li:last-child{border-bottom:1px solid #38545A}
+.facts b{font:500 13px var(--mono);color:#E2B65E;min-width:96px;letter-spacing:.06em}
+@media (max-width:820px){.priv .wrap{grid-template-columns:1fr;gap:28px}.priv{padding:60px 0}}
+</style>
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="sec-head"><h2>Three turns of the dial.</h2></div>
+    <ol class="steps">
+      <li><span class="n">TURN 1</span><h3>Fix the basics</h3><p>Set rent, electricity, water and data once. They come back every month and cannot be deleted by accident.</p></li>
+      <li><span class="n">TURN 2</span><h3>Note the rest</h3><p>Write down extra charges and UPI payments as they happen. The vault sorts them by app, category and shop.</p></li>
+      <li><span class="n">TURN 3</span><h3>Check the month</h3><p>Enter your balance and see if the bills are covered at your current spending pace.</p></li>
+    </ol>
+  </div>
+</section>
+<section class="priv" id="private">
+  <div class="wrap">
+    <div>
+      <h2>Nobody holds the <em>combination</em> but you.</h2>
+      <p style="margin-top:18px">Bill Vault has no accounts and no sign-up. Your bills, payments, gadget receipts and bill photos are written to this browser on this device, and nowhere else.</p>
+    </div>
+    <ul class="facts">
+      <li><b>NO ACCOUNT</b><span>Open the page and start adding.</span></li>
+      <li><b>ON DEVICE</b><span>Data is saved in your browser, not sent to a server.</span></li>
+      <li><b>NO UPI ACCESS</b><span>The vault never sees your UPI PIN, balance or history. It only opens your app with the bill filled in.</span></li>
+    </ul>
+  </div>
+</section>
+
+</div>
+<div class="view" id="view-bills" hidden>
+<section class="sec" id="sec-bills">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>All monthly bills.</h2>
+      <p>Rent, electricity, water and data stay fixed. Add every other bill below and tick each one when it is paid.</p>
+    </div>
+    <div class="panel" id="fixed" style="margin-bottom:20px">
+      <div class="toolbar"><h3>Fixed monthly bills</h3></div>
+      <p class="sub">These four stay in the vault every month. You can edit the name, amount and due day, but you cannot remove them. Tick one when you have paid it this month.</p>
+      <ul class="list" id="fixed-list"></ul>
+      <span class="tag">Amounts shown are samples. Edit them to match your bills.</span>
+    </div>
+
+    <div class="board" id="other-bills">
+      <div class="panel">
+        <div class="toolbar">
+          <h3>Other bills</h3>
+          <div class="chips" role="group" aria-label="Filter other bills">
+            <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
+            <button class="chip" type="button" data-f="unpaid" aria-pressed="false">Unpaid</button>
+            <button class="chip" type="button" data-f="paid" aria-pressed="false">Paid</button>
+          </div>
+        </div>
+        <ul class="list" id="list"></ul>
+        <span class="tag">Sample bills shown first. Delete them or add your own.</span>
+      </div>
+      <div class="panel">
+        <form class="add" id="add" novalidate>
+          <h3>Add a bill</h3>
+          <label for="f-name">Bill name<input id="f-name" name="name" type="text" placeholder="Credit card" maxlength="40" autocomplete="off"></label>
+          <div class="two">
+            <label for="f-amt">Amount (₹)<input id="f-amt" name="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="1850"></label>
+            <label for="f-due">Due date<input id="f-due" name="due" type="date"></label>
+          </div>
+          <label for="f-cat">Category
+            <select id="f-cat" name="cat">
+              <option>Groceries</option><option>Cards and loans</option><option>Subscriptions</option><option>Home</option><option>Utilities</option><option>Other</option>
+            </select>
+          </label>
+          <label for="f-photo">Photo of the bill (optional)<input id="f-photo" type="file" accept="image/*"></label>
+          <div class="err" id="err" role="alert"></div>
+          <button class="btn" type="submit">Lock it in</button>
+        </form>
+        <div class="bars" id="bars"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+</div>
+<div class="view" id="view-extras" hidden>
+<section class="sec" id="sec-extras">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Extra charges, noted.</h2>
+      <p>Hotel stays, sudden purchases and anything else that was not a regular bill. Write it down the day it happens so it shows in your month.</p>
+    </div>
+    <div class="board">
+      <div class="panel">
+        <div class="toolbar"><h3>Extra charges</h3><span class="tag" style="margin:0" id="x-total"></span></div>
+        <ul class="list" id="x-list"></ul>
+        <span class="tag">Sample charges shown first. Delete them or add your own.</span>
+      </div>
+      <div class="panel">
+        <form class="add" id="xadd" novalidate>
+          <h3>Note an extra charge</h3>
+          <label for="x-what">What was it<input id="x-what" type="text" placeholder="Hotel stay, Pune" maxlength="50" autocomplete="off"></label>
+          <div class="two">
+            <label for="x-type">Type
+              <select id="x-type"><option>Hotel</option><option>Sudden purchase</option><option>Travel</option><option>Medical</option><option>Other</option></select>
+            </label>
+            <label for="x-amt">Amount (₹)<input id="x-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="4500"></label>
+          </div>
+          <div class="two">
+            <label for="x-date">Date<input id="x-date" type="date"></label>
+            <label for="x-via">Paid with
+              <select id="x-via"><option>Google Pay</option><option>PhonePe</option><option>Paytm</option><option>BHIM</option><option>Other UPI app</option><option>Card</option><option>Cash</option></select>
+            </label>
+          </div>
+          <label for="x-note">Note (optional)<input id="x-note" type="text" placeholder="Booked for a family trip" maxlength="80" autocomplete="off"></label>
+          <label for="x-photo">Photo of the bill (optional)<input id="x-photo" type="file" accept="image/*"></label>
+          <div class="err" id="x-err" role="alert"></div>
+          <button class="btn" type="submit">Note it down</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+</div>
+<div class="view" id="view-upi" hidden>
+<section class="sec" id="sec-upi">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Where your UPI money goes.</h2>
+      <p>Bill Vault cannot read the history inside Google Pay, PhonePe or Paytm. Add payments by hand, or paste lines from your app's history, and the vault does the analysis.</p>
+    </div>
+    <div class="toolbar" style="margin-bottom:16px">
+      <div class="chips" role="group" aria-label="UPI period">
+        <button class="chip" type="button" data-r="this" aria-pressed="true">This month</button>
+        <button class="chip" type="button" data-r="last" aria-pressed="false">Last month</button>
+        <button class="chip" type="button" data-r="all" aria-pressed="false">All time</button>
+      </div>
+      <span class="tag" style="margin:0">Extra charges paid by UPI are included here.</span>
+    </div>
+    <div class="tiles four" aria-live="polite">
+      <div class="tile"><div class="k">UPI spent</div><div class="v" id="u-total">0</div><div class="s" id="u-count"></div></div>
+      <div class="tile"><div class="k">Per day</div><div class="v" id="u-day">0</div><div class="s" id="u-day-s"></div></div>
+      <div class="tile"><div class="k">Biggest category</div><div class="v" id="u-cat">–</div><div class="s" id="u-cat-s"></div></div>
+      <div class="tile"><div class="k">Most used app</div><div class="v" id="u-app">–</div><div class="s" id="u-app-s"></div></div>
+    </div>
+    <div class="board">
+      <div class="stack">
+        <div class="panel">
+          <div class="bars" id="u-bars-app"></div>
+          <div class="bars" id="u-bars-cat"></div>
+          <div class="bars" id="u-bars-m"></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><h3>Recent UPI payments</h3></div>
+          <ul class="list" id="u-list"></ul>
+          <span class="tag">Sample payments shown first. Delete them or add your own.</span>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel" id="check">
+          <h3>Can I pay this month's bills?</h3>
+          <p class="sub">Enter the money in your account right now. The vault takes off the bills still to pay and the spending you are likely to do until month end.</p>
+          <label for="c-bal" style="margin:10px 0 14px">Money in your account now (₹)<input id="c-bal" type="number" inputmode="decimal" min="0" step="1" placeholder="25000"></label>
+          <div id="c-out"></div>
+        </div>
+        <div class="panel">
+          <form class="add" id="uadd" novalidate>
+            <h3>Add a UPI payment</h3>
+            <label for="u-merchant">Paid to<input id="u-merchant" type="text" placeholder="Grocery store" maxlength="40" autocomplete="off"></label>
+            <div class="two">
+              <label for="u-amt">Amount (₹)<input id="u-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="650"></label>
+              <label for="u-date">Date<input id="u-date" type="date"></label>
+            </div>
+            <div class="two">
+              <label for="u-app-sel">UPI app
+                <select id="u-app-sel"><option>Google Pay</option><option>PhonePe</option><option>Paytm</option><option>BHIM</option><option>Other UPI app</option></select>
+              </label>
+              <label for="u-cat-sel">Category
+                <select id="u-cat-sel"><option>Food</option><option>Groceries</option><option>Travel</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Other</option></select>
+              </label>
+            </div>
+            <div class="err" id="u-err" role="alert"></div>
+            <button class="btn" type="submit">Add payment</button>
+          </form>
+          <details style="margin-top:18px">
+            <summary style="cursor:pointer;font-weight:600">Paste many payments at once</summary>
+            <p class="sub">One payment per line: date, paid to, amount, app. Dates can be 2026-12-14 or 14/12/2026. The app is optional and the category is guessed.</p>
+            <label for="u-paste" style="margin-top:8px">Payments<textarea id="u-paste" placeholder="2026-12-14, Grocery store, 1120, PhonePe&#10;15/12/2026, Auto ride, 180, Google Pay"></textarea></label>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px">
+              <button class="btn sm ghost" type="button" id="u-import">Import lines</button>
+              <span class="err" id="u-msg" role="status" style="min-height:0"></span>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+</div>
+<div class="view" id="view-pay" hidden>
+<section class="sec" id="sec-pay">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Pay from any UPI app.</h2>
+      <p>Pick a bill, enter who you are paying, then open your UPI app with the amount already filled in. Bill Vault never sees your PIN or your money.</p>
+    </div>
+    <div class="board">
+      <div class="panel">
+        <h3>Pay a bill</h3>
+        <p class="sub">The UPI ID you enter is remembered for that bill, so next month it is one tap.</p>
+        <div class="add" style="display:grid;gap:12px;margin-top:10px">
+          <label for="p-bill">Which bill<select id="p-bill"></select></label>
+          <label for="p-name">Paying to (name)<input id="p-name" type="text" placeholder="Landlord, electricity board" maxlength="40" autocomplete="off"></label>
+          <div class="two">
+            <label for="p-upi">Their UPI ID<input id="p-upi" type="text" placeholder="name@bank" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+            <label for="p-amt">Amount (₹)<input id="p-amt" type="number" inputmode="decimal" min="0" step="0.01"></label>
+          </div>
+          <div class="err" id="p-msg" role="status"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Open your UPI app</h3>
+        <div class="apps">
+          <a class="app primary disabled" data-scheme="upi://pay?" href="#pay" rel="noopener">Any UPI app<small>Your phone lists its UPI apps</small></a>
+          <a class="app disabled" data-scheme="gpay://upi/pay?" href="#pay" rel="noopener">Google Pay<small>Opens the app</small></a>
+          <a class="app disabled" data-scheme="phonepe://pay?" href="#pay" rel="noopener">PhonePe<small>Opens the app</small></a>
+          <a class="app disabled" data-scheme="paytmmp://pay?" href="#pay" rel="noopener">Paytm<small>Opens the app</small></a>
+        </div>
+        <div class="linkbox" id="p-link" hidden></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn sm ghost" type="button" id="p-copy">Copy payment link</button>
+          <button class="btn sm ghost" type="button" id="p-copyid">Copy UPI ID</button>
+        </div>
+        <p class="sub" style="margin-top:12px">These buttons work on a phone with the app installed, in the phone's own browser. If nothing opens, copy the link or the UPI ID and paste it into your UPI app.</p>
+        <div class="after">
+          <h3 style="font-size:18px">After you have paid</h3>
+          <label for="p-app">Paid with
+            <select id="p-app"><option>Google Pay</option><option>PhonePe</option><option>Paytm</option><option>BHIM</option><option>Other UPI app</option></select>
+          </label>
+          <label class="check" for="p-log" style="display:flex"><input id="p-log" type="checkbox" checked>Also add it to my UPI payments</label>
+          <button class="btn" type="button" id="p-paid">Mark as paid</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+</div>
+<div class="view" id="view-gadgets" hidden>
+
+  <section class="pagehead">
+    <div class="wrap">
+      <a class="back" href="#home">← Back to your vault</a>
+      <h1>Gadget bills</h1>
+      <p>Keep the bills for your mobile phone, laptop and other important gadgets here, with the date you bought them and how long the warranty lasts. Attach a photo of the paper bill so you always have it. When something breaks, you know if it is still covered.</p>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="wrap">
+      <div class="tiles" aria-live="polite">
+        <div class="tile"><div class="k">Total spent on gadgets</div><div class="v" id="g-total">0</div><div class="s" id="g-total-s"></div></div>
+        <div class="tile good"><div class="k">Under warranty</div><div class="v" id="g-live">0</div><div class="s">gadgets still covered</div></div>
+        <div class="tile" id="g-tile-soon"><div class="k">Ending in 60 days</div><div class="v" id="g-soon">0</div><div class="s" id="g-soon-s"></div></div>
+      </div>
+      <div class="board">
+        <div class="panel">
+          <div class="toolbar"><h3>Your gadgets</h3></div>
+          <div class="gcards" id="g-list"></div>
+          <span class="tag">Sample gadgets shown first. Delete them or add your own.</span>
+        </div>
+        <div class="panel">
+          <form class="add" id="gadd" novalidate>
+            <h3>Add a gadget bill</h3>
+            <label for="g-name">Gadget<input id="g-name" type="text" placeholder="Mobile phone" maxlength="40" autocomplete="off"></label>
+            <div class="two">
+              <label for="g-brand">Brand<input id="g-brand" type="text" placeholder="Samsung" maxlength="30" autocomplete="off"></label>
+              <label for="g-price">Price paid (₹)<input id="g-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="32999"></label>
+            </div>
+            <div class="two">
+              <label for="g-date">Bought on<input id="g-date" type="date"></label>
+              <label for="g-months">Warranty (months)<input id="g-months" type="number" inputmode="numeric" min="0" max="120" step="1" value="12"></label>
+            </div>
+            <label for="g-shop">Bought from<input id="g-shop" type="text" placeholder="Shop or website" maxlength="40" autocomplete="off"></label>
+            <label for="g-note">Note (optional)<input id="g-note" type="text" placeholder="Bill number, serial number" maxlength="80" autocomplete="off"></label>
+            <label for="g-photo">Photo of the bill (optional)<input id="g-photo" type="file" accept="image/*"></label>
+            <div class="err" id="g-err" role="alert"></div>
+            <button class="btn" type="submit">Save gadget bill</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+
+<style>
+footer{padding:36px 0 48px}
+footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+footer .brand{font-size:18px}
+footer .brand svg{width:32px;height:32px}
+footer p{font:400 13px var(--mono);color:var(--steel)}
+</style>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Bill photo" hidden>
+  <div class="lb-img"><img id="lb-img" alt="Photo of the bill"></div>
+  <div class="lb-act"><button class="btn sm" type="button" id="lb-close">Close</button><button class="btn sm ghost" type="button" id="lb-remove" style="background:#FBF7EF">Remove photo</button></div>
+</div>
+<input id="ph-pick" type="file" accept="image/*" hidden aria-label="Choose a bill photo">
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#home"><svg aria-hidden="true"><use href="#vault-mark"/></svg>Bill Vault</a>
+    <p>Keep every due date under lock.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function mk(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+
+  /* logo and door drawing */
+  var lg=document.querySelector('[data-ticks]');
+  if(lg){var p=lg.getAttribute('data-ticks').split(',').map(Number);
+    for(var i=0;i<p[4];i++){var a=i/p[4]*2*Math.PI,l=(i%3===0?4:2.5);
+      mk('line',{x1:p[0]+Math.sin(a)*p[2],y1:p[1]-Math.cos(a)*p[2],x2:p[0]+Math.sin(a)*(p[2]+l),y2:p[1]-Math.cos(a)*(p[2]+l)},lg);}}
+  var bolts=document.getElementById('bolts');
+  [[56,56],[344,56],[56,344],[344,344],[200,350],[50,200],[350,200]].forEach(function(c){mk('circle',{cx:c[0],cy:c[1],r:7},bolts)});
+  var tk=document.getElementById('dial-ticks'),nm=document.getElementById('dial-nums');
+  for(var j=0;j<60;j++){var b=j/60*2*Math.PI,big=j%5===0,r1=big?84:90;
+    mk('line',{x1:200+Math.sin(b)*r1,y1:200-Math.cos(b)*r1,x2:200+Math.sin(b)*98,y2:200-Math.cos(b)*98,'stroke-width':big?3:1.5},tk);}
+  for(var n=0;n<12;n++){var q=n/12*2*Math.PI,t=mk('text',{x:200+Math.sin(q)*70,y:200-Math.cos(q)*70+5},nm);t.textContent=String(n*5);}
+  var dial=document.getElementById('dial'),door=document.getElementById('door'),extra=0,ticking=false;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function spin(){ticking=false;dial.style.transform='rotate('+(window.scrollY*0.25+extra)+'deg)';}
+  function req(){if(!ticking){ticking=true;requestAnimationFrame(spin);}}
+  if(!reduce)addEventListener('scroll',req,{passive:true});
+  function turn(d){extra+=d;spin();}
+  door.addEventListener('click',function(){turn(120)});
+
+  /* ---------- helpers ---------- */
+  var $=function(id){return document.getElementById(id)};
+  function pad(n){return n<10?'0'+n:''+n}
+  function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function today(){var d=new Date();d.setHours(12,0,0,0);return d}
+  function plus(n){var d=today();d.setDate(d.getDate()+n);return iso(d)}
+  function days(s){return Math.round((new Date(s+'T12:00:00')-today())/864e5)}
+  function ym(s){return s?s.slice(0,7):iso(today()).slice(0,7)}
+  function dim(){var t=today();return new Date(t.getFullYear(),t.getMonth()+1,0).getDate()}
+  function inMonth(day){var t=today();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(Math.min(day,dim()))}
+  function sd(k){return inMonth(Math.max(1,today().getDate()-k))}
+  function monthsAgo(n){var d=today();d.setMonth(d.getMonth()-n);return iso(d)}
+  function prevYm(){var d=today();d.setDate(1);d.setMonth(d.getMonth()-1);return iso(d).slice(0,7)}
+  var money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2});
+  function m(n){return money.format(n)}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+  function fmtLong(d){return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
+  function sum(a,f){return a.reduce(function(t,x){return t+(f?f(x):x)},0)}
+  function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+  var UPI=['Google Pay','PhonePe','Paytm','BHIM','Other UPI app'];
+
+  /* ---------- bill photos (kept in IndexedDB on this device) ---------- */
+  var dbp=null,lbKey=null,lbFrom=null,pendingKey=null,toastT;
+  function idb(){if(!dbp)dbp=new Promise(function(res,rej){try{var r=indexedDB.open('billvault',1);r.onupgradeneeded=function(){r.result.createObjectStore('photos')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});return dbp}
+  function tx(mode,fn){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('photos',mode),q=fn(t.objectStore('photos'));t.oncomplete=function(){res(q.result)};t.onerror=t.onabort=function(){rej(t.error)}})})}
+  function putPhoto(k,v){return tx('readwrite',function(s){return s.put(v,k)})}
+  function getPhoto(k){return tx('readonly',function(s){return s.get(k)})}
+  function delPhoto(k){return tx('readwrite',function(s){return s['delete'](k)}).catch(function(){})}
+  function shrink(file){return new Promise(function(res,rej){
+    if(!file||!/^image\//.test(file.type)){rej(new Error('Choose an image file, such as a JPEG or PNG.'));return}
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){var sc=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.78))};
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('Could not read that photo. Try a JPEG or PNG.'))};
+    img.src=url})}
+  function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},5000)}
+  function photoLink(key,has){return has?'<button class="lnk" type="button" data-photo="'+key+'">View bill photo</button>':'<button class="lnk" type="button" data-addphoto="'+key+'">Add photo</button>'}
+  function hydrate(){document.querySelectorAll('img[data-thumb]').forEach(function(im){if(im.getAttribute('src'))return;getPhoto(im.dataset.thumb).then(function(u){if(u)im.src=u}).catch(function(){})})}
+  function attachNew(inputId,errId,build,after){
+    var inp=document.getElementById(inputId),file=inp.files&&inp.files[0];
+    function done(url){var r=build(!!url);
+      if(url)putPhoto(r.key,url).catch(function(){r.item.photo=false;save();after();toast('The bill was saved, but this browser could not store the photo.')});
+      inp.value='';after()}
+    if(!file){done(null);return}
+    shrink(file).then(done,function(err){document.getElementById(errId).textContent=err.message})}
+
+  /* ---------- state ---------- */
+  var KEY='billvault.v2',OLD='billvault.v1';
+  function seed(){return {v:2,
+    fixed:[
+      {id:'rent',name:'Home rent',amount:18000,day:5,paidMonth:''},
+      {id:'power',name:'Electricity',amount:1850,day:12,paidMonth:''},
+      {id:'water',name:'Water',amount:320,day:15,paidMonth:''},
+      {id:'data',name:'Data and internet',amount:799,day:20,paidMonth:''}],
+    bills:[
+      {id:1,name:'Groceries',amount:4200,due:plus(1),cat:'Groceries',paid:false},
+      {id:2,name:'Credit card',amount:6420,due:plus(9),cat:'Cards and loans',paid:false},
+      {id:3,name:'Streaming plan',amount:499,due:plus(15),cat:'Subscriptions',paid:false}],
+    extras:[
+      {id:201,what:'Hotel stay, weekend trip',type:'Hotel',amount:6500,date:sd(4),via:'PhonePe',note:''},
+      {id:202,what:'Water purifier filter',type:'Sudden purchase',amount:1800,date:sd(2),via:'Card',note:'Needed urgently'}],
+    upi:[
+      {id:101,merchant:'Grocery store',amount:1120,date:sd(2),app:'PhonePe',cat:'Groceries'},
+      {id:102,merchant:'Cafe',amount:240,date:sd(1),app:'Google Pay',cat:'Food'},
+      {id:103,merchant:'Auto ride',amount:180,date:sd(3),app:'PhonePe',cat:'Travel'},
+      {id:104,merchant:'Pharmacy',amount:460,date:sd(5),app:'Paytm',cat:'Health'},
+      {id:105,merchant:'Online shopping',amount:1499,date:sd(6),app:'Google Pay',cat:'Shopping'},
+      {id:106,merchant:'Mobile recharge',amount:299,date:sd(4),app:'Paytm',cat:'Bills'}],
+    avail:null,
+    gadgets:[
+      {id:301,name:'Mobile phone',brand:'Samsung',price:32999,date:monthsAgo(8),months:12,shop:'Local store',note:''},
+      {id:302,name:'Laptop',brand:'Lenovo',price:58500,date:monthsAgo(20),months:24,shop:'Online store',note:''},
+      {id:303,name:'Earbuds',brand:'boAt',price:1999,date:monthsAgo(14),months:12,shop:'Online store',note:''}]
+  }}
+  var S=null;
+  try{var raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):null}catch(e){S=null}
+  if(!S||typeof S!=='object'){
+    S=seed();
+    try{var old=JSON.parse(localStorage.getItem(OLD)||'null');
+      if(Array.isArray(old)){
+        var skip=['rent','electricity','broadband','water'];
+        S.bills=old.filter(function(b){return b&&skip.indexOf(String(b.name).toLowerCase())<0}).map(function(b,i){return {id:b.id||Date.now()+i,name:b.name,amount:b.amount,due:b.due,cat:b.cat,paid:!!b.paid}});
+      }}catch(e){}
+  }
+  (function fix(){var d=seed();
+    ['bills','extras','upi','gadgets'].forEach(function(k){if(!Array.isArray(S[k]))S[k]=d[k]});
+    if(!Array.isArray(S.fixed))S.fixed=[];
+    d.fixed.forEach(function(f){if(!S.fixed.some(function(x){return x.id===f.id}))S.fixed.push(f)});
+    if(typeof S.avail!=='number')S.avail=null;
+    if(!S.payees||typeof S.payees!=='object')S.payees={};})();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+  var FILTER='all',RANGE='this',EDIT=null;
+
+  /* ---------- derived ---------- */
+  function fixedDue(f){return inMonth(f.day)}
+  function fixedPaid(f){return f.paidMonth===ym()}
+  function status(due,paid){
+    if(paid)return {k:'paid',t:'Paid'};
+    var d=days(due);
+    if(d<0)return {k:'overdue',t:Math.abs(d)+(Math.abs(d)===1?' day late':' days late')};
+    if(d===0)return {k:'soon',t:'Due today'};
+    if(d<=7)return {k:'soon',t:'In '+d+(d===1?' day':' days')};
+    return {k:'up',t:'In '+d+' days'};}
+  function monthEnd(){return inMonth(31)}
+  function billsLeft(){
+    var f=S.fixed.filter(function(x){return !fixedPaid(x)}),o=S.bills.filter(function(b){return !b.paid&&b.due<=monthEnd()});
+    var over=f.filter(function(x){return days(fixedDue(x))<0}).length+o.filter(function(b){return days(b.due)<0}).length;
+    return {amount:sum(f,function(x){return x.amount})+sum(o,function(b){return b.amount}),count:f.length+o.length,over:over};}
+  function spentMonth(){var k=ym();
+    var u=sum(S.upi.filter(function(x){return ym(x.date)===k}),function(x){return x.amount});
+    var e=sum(S.extras.filter(function(x){return ym(x.date)===k}),function(x){return x.amount});
+    return {upi:u,extra:e,total:u+e};}
+  function forecast(){
+    var sp=spentMonth(),day=today().getDate(),left=dim()-day,pace=sp.total/day,proj=pace*left,bl=billsLeft();
+    return {pace:pace,proj:proj,daysLeft:left,bills:bl.amount,end:S.avail===null?null:S.avail-bl.amount-proj};}
+
+  /* ---------- render: overview ---------- */
+  function renderOverview(){
+    var bl=billsLeft(),sp=spentMonth(),fc=forecast();
+    $('t-left').textContent=m(bl.amount);
+    $('t-left-s').textContent=bl.count+(bl.count===1?' bill':' bills')+' to pay'+(bl.over?', '+bl.over+' overdue':'');
+    $('tile-left').className='tile'+(bl.over?' alert':'');
+    $('t-spent').textContent=m(sp.total);
+    $('t-spent-s').textContent='UPI '+m(sp.upi)+' · extras '+m(sp.extra);
+    var te=$('tile-end');
+    if(fc.end===null){$('t-end').textContent='–';$('t-end-s').textContent='Add your balance in the UPI section';te.className='tile';}
+    else{$('t-end').textContent=m(Math.round(fc.end));$('t-end-s').textContent=fc.end<0?'Short at the current pace':'After bills and likely spending';te.className='tile'+(fc.end<0?' alert':' good');}
+    renderPay();renderDue();
+  }
+
+  /* ---------- render: fixed ---------- */
+  var lockSvg='<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.5"/><path d="M4 5.5V4a2 2 0 014 0v1.5"/></svg>';
+  var tickSvg='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>';
+  function renderFixed(){
+    $('fixed-list').innerHTML=S.fixed.map(function(f){
+      if(EDIT===f.id)return '<li class="fx-edit"><form data-fxform="'+esc(f.id)+'" novalidate>'+
+        '<label for="fx-name">Name<input id="fx-name" type="text" maxlength="40" value="'+esc(f.name)+'"></label>'+
+        '<label for="fx-amt">Amount (₹)<input id="fx-amt" type="number" inputmode="decimal" min="0" step="0.01" value="'+f.amount+'"></label>'+
+        '<label for="fx-day">Due day<input id="fx-day" type="number" inputmode="numeric" min="1" max="31" step="1" value="'+f.day+'"></label>'+
+        '<div class="row-act"><button class="btn sm" type="submit">Save</button><button class="btn sm ghost" type="button" data-fx-cancel="1">Cancel</button><span class="err" id="fx-err" role="alert" style="min-height:0"></span></div></form></li>';
+      var paid=fixedPaid(f),s=status(fixedDue(f),paid);
+      return '<li class="bill'+(paid?' paid':'')+'">'+
+        '<button class="chk" type="button" data-fx-paid="'+esc(f.id)+'" aria-pressed="'+paid+'" aria-label="Mark '+esc(f.name)+(paid?' unpaid':' paid')+' this month">'+tickSvg+'</button>'+
+        '<div class="nm">'+esc(f.name)+'<span class="lock" title="Fixed bill, cannot be removed">'+lockSvg+'FIXED</span></div>'+
+        '<div class="amt">'+m(f.amount)+'</div>'+
+        '<button class="act" type="button" data-fx-edit="'+esc(f.id)+'" aria-label="Edit '+esc(f.name)+'">Edit</button>'+
+        '<div class="meta">Due on the '+ord(f.day)+' of every month</div>'+
+        '<span class="pill '+s.k+'">'+s.t+'</span></li>';}).join('');
+    if(EDIT){var el=$('fx-name');if(el&&document.activeElement!==el&&!el.dataset.f){el.dataset.f=1;el.focus()}}
+  }
+
+  /* ---------- render: other bills ---------- */
+  function bars(title,map,fmt){
+    var keys=Object.keys(map).sort(function(a,b){return map[b]-map[a]});
+    if(!keys.length)return '';
+    var max=map[keys[0]]||1;
+    return '<h4>'+title+'</h4>'+keys.slice(0,6).map(function(k){
+      return '<div class="bar"><span>'+esc(k)+'</span><span><i style="width:'+Math.max(3,Math.round(map[k]/max*100))+'%"></i></span><span>'+(fmt?fmt(map[k]):m(map[k]))+'</span></div>'}).join('');}
+  function renderBills(){
+    var rows=S.bills.slice().sort(function(a,b){return a.paid-b.paid||a.due.localeCompare(b.due)})
+      .filter(function(b){return FILTER==='all'||(FILTER==='paid'?b.paid:!b.paid)});
+    $('list').innerHTML=rows.length?rows.map(function(b){var s=status(b.due,b.paid);
+      return '<li class="bill'+(b.paid?' paid':'')+'">'+
+        '<button class="chk" type="button" data-bill="'+b.id+'" aria-pressed="'+b.paid+'" aria-label="Mark '+esc(b.name)+(b.paid?' unpaid':' paid')+'">'+tickSvg+'</button>'+
+        '<div class="nm">'+esc(b.name)+'</div><div class="amt">'+m(b.amount)+'</div>'+
+        '<button class="del" type="button" data-billdel="'+b.id+'" aria-label="Delete '+esc(b.name)+'">×</button>'+
+        '<div class="meta">'+fmtDate(b.due)+' · '+esc(b.cat)+' · '+photoLink('b'+b.id,b.photo)+'</div><span class="pill '+s.k+'">'+s.t+'</span></li>'}).join(''):'<li class="empty">Nothing here yet. Add a bill to start.</li>';
+    var by={};S.bills.filter(function(b){return !b.paid}).forEach(function(b){by[b.cat]=(by[b.cat]||0)+b.amount});
+    $('bars').innerHTML=bars('Unpaid by category',by);
+  }
+
+  /* ---------- render: extras ---------- */
+  function renderExtras(){
+    var rows=S.extras.slice().sort(function(a,b){return b.date.localeCompare(a.date)});
+    $('x-list').innerHTML=rows.length?rows.map(function(x){
+      return '<li class="xr"><div class="nm">'+esc(x.what)+'<span class="mark">'+esc(x.type)+'</span></div>'+
+        '<div class="amt">'+m(x.amount)+'</div>'+
+        '<button class="del" type="button" data-xdel="'+x.id+'" aria-label="Delete '+esc(x.what)+'">×</button>'+
+        '<div class="meta">'+fmtDate(x.date)+' · '+esc(x.via)+' · '+photoLink('x'+x.id,x.photo)+'</div>'+
+        (x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</li>'}).join(''):'<li class="empty">No extra charges yet.</li>';
+    var k=ym(),t=sum(S.extras.filter(function(x){return ym(x.date)===k}),function(x){return x.amount});
+    $('x-total').textContent='This month: '+m(t);
+  }
+
+  /* ---------- render: UPI ---------- */
+  function upiItems(){
+    var a=S.upi.map(function(x){return {id:x.id,merchant:x.merchant,amount:x.amount,date:x.date,app:x.app,cat:x.cat,extra:false}});
+    S.extras.forEach(function(x){if(UPI.indexOf(x.via)>=0)a.push({id:x.id,merchant:x.what,amount:x.amount,date:x.date,app:x.via,cat:'Extra charge',extra:true})});
+    var k=ym(),p=prevYm();
+    return a.filter(function(x){return RANGE==='all'||(RANGE==='this'?ym(x.date)===k:ym(x.date)===p)});}
+  function top(map){var k=Object.keys(map).sort(function(a,b){return map[b]-map[a]})[0];return k?[k,map[k]]:null}
+  function renderUpi(){
+    var it=upiItems(),total=sum(it,function(x){return x.amount}),byA={},byC={},byM={},cnt={};
+    it.forEach(function(x){byA[x.app]=(byA[x.app]||0)+x.amount;byC[x.cat]=(byC[x.cat]||0)+x.amount;
+      var key=x.merchant.trim();byM[key]=(byM[key]||0)+x.amount;cnt[x.app]=(cnt[x.app]||0)+1});
+    $('u-total').textContent=m(total);
+    $('u-count').textContent=it.length+(it.length===1?' payment':' payments');
+    var span=RANGE==='this'?today().getDate():RANGE==='last'?new Date(today().getFullYear(),today().getMonth(),0).getDate():0;
+    if(!span&&it.length){var ds=it.map(function(x){return x.date}).sort();span=Math.max(1,days(ds[ds.length-1])-days(ds[0])+1)}
+    $('u-day').textContent=m(span?Math.round(total/span):0);
+    $('u-day-s').textContent=span?'over '+span+(span===1?' day':' days'):'no payments yet';
+    var tc=top(byC),ta=top(cnt);
+    $('u-cat').textContent=tc?tc[0]:'–';$('u-cat-s').textContent=tc?m(tc[1])+' ('+Math.round(tc[1]/total*100)+'%)':'';
+    $('u-app').textContent=ta?ta[0]:'–';$('u-app-s').textContent=ta?ta[1]+(ta[1]===1?' payment':' payments'):'';
+    $('u-bars-app').innerHTML=bars('By UPI app',byA)||'<h4>By UPI app</h4><p class="sub">No payments in this period.</p>';
+    $('u-bars-cat').innerHTML=bars('By category',byC);
+    $('u-bars-m').innerHTML=bars('Top places paid',byM);
+    var rec=it.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,10);
+    $('u-list').innerHTML=rec.length?rec.map(function(x){
+      return '<li class="xr"><div class="nm">'+esc(x.merchant)+(x.extra?'<span class="mark">Extra charge</span>':'')+'</div>'+
+        '<div class="amt">'+m(x.amount)+'</div>'+
+        (x.extra?'<span></span>':'<button class="del" type="button" data-udel="'+x.id+'" aria-label="Delete payment to '+esc(x.merchant)+'">×</button>')+
+        '<div class="meta">'+fmtDate(x.date)+' · '+esc(x.app)+' · '+esc(x.cat)+'</div></li>'}).join(''):'<li class="empty">No UPI payments in this period.</li>';
+  }
+  function renderCheck(){
+    var out=$('c-out');
+    if(S.avail===null){out.innerHTML='<p class="sub">Enter your balance to see if this month is covered.</p>';return}
+    var f=forecast(),bad=f.end<0,tight=!bad&&f.end<S.avail*0.1;
+    var cls=bad?'overdue':tight?'soon':'paid',txt=bad?'Short by '+m(Math.round(-f.end)):tight?'Tight':'On track';
+    var perDay=(f.daysLeft>0&&f.end>0)?'<div class="bar" style="grid-template-columns:1fr auto"><span>Safe to spend each remaining day</span><span>'+m(Math.floor(f.end/f.daysLeft))+'</span></div>':'';
+    out.innerHTML=
+      '<div class="bar" style="grid-template-columns:1fr auto"><span>In your account</span><span>'+m(S.avail)+'</span></div>'+
+      '<div class="bar" style="grid-template-columns:1fr auto"><span>Bills still to pay this month</span><span>− '+m(f.bills)+'</span></div>'+
+      '<div class="bar" style="grid-template-columns:1fr auto"><span>Likely spending for '+f.daysLeft+(f.daysLeft===1?' day':' days')+' ('+m(Math.round(f.pace))+' a day so far)</span><span>− '+m(Math.round(f.proj))+'</span></div>'+
+      '<div class="bar" style="grid-template-columns:1fr auto;border-top:1px solid var(--line);padding-top:10px;font-weight:600"><span>Left at month end <span class="pill '+cls+'" style="margin-left:8px;grid-row:auto;grid-column:auto">'+txt+'</span></span><span>'+m(Math.round(f.end))+'</span></div>'+perDay;
+  }
+
+  /* ---------- render: gadgets ---------- */
+  function wEnd(g){var d=new Date(g.date+'T12:00:00');d.setMonth(d.getMonth()+Number(g.months));return d}
+  function wLeft(g){return Math.round((wEnd(g)-today())/864e5)}
+  function renderGadgets(){
+    var rows=S.gadgets.slice().sort(function(a,b){var x=wLeft(a),y=wLeft(b);return (x<0)-(y<0)||x-y});
+    $('g-list').innerHTML=rows.length?rows.map(function(g){
+      var d=wLeft(g),cls,txt;
+      if(Number(g.months)===0){cls='up';txt='No warranty'}
+      else if(d<0){cls='overdue';txt='Warranty ended'}
+      else if(d<=60){cls='soon';txt='Ends in '+d+(d===1?' day':' days')}
+      else{cls='paid';txt='Covered until '+fmtLong(wEnd(g))}
+      return '<article class="gc">'+(g.photo?'<button class="gthumb" type="button" data-photo="g'+g.id+'" aria-label="View bill photo for '+esc(g.name)+'"><img data-thumb="g'+g.id+'" alt="Bill for '+esc(g.name)+'"></button>':'')+'<div class="top-row"><div class="nm">'+esc(g.name)+'</div><div class="price">'+m(g.price)+'</div></div>'+
+        '<div class="meta">'+(g.brand?esc(g.brand)+' · ':'')+'Bought '+fmtLong(new Date(g.date+'T12:00:00'))+(g.shop?' · '+esc(g.shop):'')+'</div>'+
+        '<div class="meta">Warranty '+Number(g.months)+(Number(g.months)===1?' month':' months')+'</div>'+
+        (g.note?'<div class="note">'+esc(g.note)+'</div>':'')+
+        '<div class="foot"><span class="pill '+cls+'">'+txt+'</span>'+(g.photo?'':'<button class="lnk" type="button" data-addphoto="g'+g.id+'">Add bill photo</button>')+'<button class="del" type="button" data-gdel="'+g.id+'" aria-label="Delete '+esc(g.name)+'">×</button></div></article>'}).join(''):'<p class="empty">No gadget bills yet. Add your phone first.</p>';
+    var live=S.gadgets.filter(function(g){return Number(g.months)>0&&wLeft(g)>=0}),soon=live.filter(function(g){return wLeft(g)<=60});
+    $('g-total').textContent=m(sum(S.gadgets,function(g){return g.price}));
+    $('g-total-s').textContent=S.gadgets.length+(S.gadgets.length===1?' gadget':' gadgets');
+    $('g-live').textContent=live.length;
+    $('g-soon').textContent=soon.length;
+    $('g-soon-s').textContent=soon.length?soon.map(function(g){return g.name}).slice(0,2).join(', ')+(soon.length>2?' and more':''):'Nothing expiring soon';
+    $('g-tile-soon').className='tile'+(soon.length?' alert':'');hydrate();
+  }
+
+  function renderAll(){renderOverview();renderFixed();renderBills();renderExtras();renderUpi();renderCheck();renderGadgets()}
+
+  /* ---------- events ---------- */
+  document.addEventListener('click',function(e){
+    var c;
+    if((c=e.target.closest('[data-photo]'))){openPhoto(c.dataset.photo,c);return}
+    if((c=e.target.closest('[data-addphoto]'))){pendingKey=c.dataset.addphoto;$('ph-pick').value='';$('ph-pick').click();return}
+    if((c=e.target.closest('[data-fx-paid]'))){var f=S.fixed.find(function(x){return x.id===c.dataset.fxPaid});if(f){f.paidMonth=fixedPaid(f)?'':ym();save();renderOverview();renderFixed();renderCheck();turn(fixedPaid(f)?30:-30)}return}
+    if((c=e.target.closest('[data-fx-edit]'))){EDIT=c.dataset.fxEdit;renderFixed();return}
+    if(e.target.closest('[data-fx-cancel]')){EDIT=null;renderFixed();return}
+    if((c=e.target.closest('[data-bill]'))){var b=S.bills.find(function(x){return x.id==c.dataset.bill});if(b){b.paid=!b.paid;save();renderOverview();renderBills();renderCheck();turn(b.paid?30:-30)}return}
+    if((c=e.target.closest('[data-billdel]'))){delPhoto('b'+c.dataset.billdel);S.bills=S.bills.filter(function(x){return x.id!=c.dataset.billdel});save();renderOverview();renderBills();renderCheck();return}
+    if((c=e.target.closest('[data-xdel]'))){delPhoto('x'+c.dataset.xdel);S.extras=S.extras.filter(function(x){return x.id!=c.dataset.xdel});save();renderOverview();renderExtras();renderUpi();renderCheck();return}
+    if((c=e.target.closest('[data-udel]'))){S.upi=S.upi.filter(function(x){return x.id!=c.dataset.udel});save();renderOverview();renderUpi();renderCheck();return}
+    if((c=e.target.closest('[data-gdel]'))){delPhoto('g'+c.dataset.gdel);S.gadgets=S.gadgets.filter(function(x){return x.id!=c.dataset.gdel});save();renderGadgets();return}
+    if((c=e.target.closest('.chip[data-f]'))){FILTER=c.dataset.f;document.querySelectorAll('.chip[data-f]').forEach(function(x){x.setAttribute('aria-pressed',x===c)});renderBills();return}
+    if((c=e.target.closest('.chip[data-r]'))){RANGE=c.dataset.r;document.querySelectorAll('.chip[data-r]').forEach(function(x){x.setAttribute('aria-pressed',x===c)});renderUpi();return}
+  });
+
+  document.addEventListener('submit',function(e){
+    var f=e.target;
+    if(f.dataset.fxform){
+      e.preventDefault();
+      var fx=S.fixed.find(function(x){return x.id===f.dataset.fxform}),er=$('fx-err');
+      var name=$('fx-name').value.trim(),amt=parseFloat($('fx-amt').value),day=parseInt($('fx-day').value,10);
+      if(!name){er.textContent='Enter a name.';return}
+      if(!(amt>=0)){er.textContent='Enter an amount of zero or more.';return}
+      if(!(day>=1&&day<=31)){er.textContent='Due day must be between 1 and 31.';return}
+      fx.name=name;fx.amount=amt;fx.day=day;EDIT=null;save();renderOverview();renderFixed();renderCheck();return;}
+  });
+
+  function formErr(id,msg,field){$(id).textContent=msg;if(field)$(field).focus()}
+
+  $('add').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('f-name').value.trim(),amt=parseFloat($('f-amt').value),d=$('f-due').value;
+    if(!name)return formErr('err','Enter a bill name.','f-name');
+    if(!(amt>0))return formErr('err','Enter an amount above zero.','f-amt');
+    if(!d)return formErr('err','Pick a due date.','f-due');
+    $('err').textContent='';
+    attachNew('f-photo','err',function(has){var it={id:Date.now(),name:name,amount:amt,due:d,cat:$('f-cat').value,paid:false,photo:has};S.bills.push(it);return {item:it,key:'b'+it.id}},
+      function(){save();renderOverview();renderBills();renderCheck();turn(60);$('f-name').value='';$('f-amt').value='';$('f-due').value='';$('f-name').focus()});
+  });
+
+  $('xadd').addEventListener('submit',function(e){
+    e.preventDefault();
+    var what=$('x-what').value.trim(),amt=parseFloat($('x-amt').value),d=$('x-date').value;
+    if(!what)return formErr('x-err','Say what the charge was for.','x-what');
+    if(!(amt>0))return formErr('x-err','Enter an amount above zero.','x-amt');
+    if(!d)return formErr('x-err','Pick the date.','x-date');
+    $('x-err').textContent='';
+    attachNew('x-photo','x-err',function(has){var it={id:Date.now(),what:what,type:$('x-type').value,amount:amt,date:d,via:$('x-via').value,note:$('x-note').value.trim(),photo:has};S.extras.push(it);return {item:it,key:'x'+it.id}},
+      function(){save();renderOverview();renderExtras();renderUpi();renderCheck();turn(60);$('x-what').value='';$('x-amt').value='';$('x-note').value='';$('x-what').focus()});
+  });
+
+  $('uadd').addEventListener('submit',function(e){
+    e.preventDefault();
+    var mer=$('u-merchant').value.trim(),amt=parseFloat($('u-amt').value),d=$('u-date').value;
+    if(!mer)return formErr('u-err','Enter who you paid.','u-merchant');
+    if(!(amt>0))return formErr('u-err','Enter an amount above zero.','u-amt');
+    if(!d)return formErr('u-err','Pick the date.','u-date');
+    $('u-err').textContent='';
+    S.upi.push({id:Date.now(),merchant:mer,amount:amt,date:d,app:$('u-app-sel').value,cat:$('u-cat-sel').value});
+    save();renderOverview();renderUpi();renderCheck();turn(60);
+    $('u-merchant').value='';$('u-amt').value='';$('u-merchant').focus();
+  });
+
+  $('gadd').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('g-name').value.trim(),price=parseFloat($('g-price').value),d=$('g-date').value,mo=parseInt($('g-months').value,10);
+    if(!name)return formErr('g-err','Enter the gadget name.','g-name');
+    if(!(price>=0))return formErr('g-err','Enter the price you paid.','g-price');
+    if(!d)return formErr('g-err','Pick the purchase date.','g-date');
+    if(!(mo>=0))return formErr('g-err','Enter warranty months, or 0 for none.','g-months');
+    $('g-err').textContent='';
+    attachNew('g-photo','g-err',function(has){var it={id:Date.now(),name:name,brand:$('g-brand').value.trim(),price:price,date:d,months:mo,shop:$('g-shop').value.trim(),note:$('g-note').value.trim(),photo:has};S.gadgets.push(it);return {item:it,key:'g'+it.id}},
+      function(){save();renderGadgets();['g-name','g-brand','g-price','g-shop','g-note'].forEach(function(i){$(i).value=''});$('g-name').focus()});
+  });
+
+  $('c-bal').addEventListener('input',function(){
+    var v=parseFloat(this.value);S.avail=isNaN(v)?null:v;save();renderOverview();renderCheck();});
+
+  /* paste import */
+  function parseDate(s){s=s.trim();var a=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s),b=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s),y,mo,d;
+    if(a){y=+a[1];mo=+a[2];d=+a[3]}else if(b){y=+b[3];mo=+b[2];d=+b[1]}else return null;
+    if(mo<1||mo>12||d<1||d>31)return null;return y+'-'+pad(mo)+'-'+pad(d)}
+  function guessCat(t){t=t.toLowerCase();
+    if(/grocer|mart|vegetable|kirana|supermarket/.test(t))return 'Groceries';
+    if(/food|cafe|coffee|restaurant|swiggy|zomato|bakery|tea|hotel|dhaba/.test(t))return 'Food';
+    if(/ride|cab|auto|uber|ola|fuel|petrol|diesel|metro|bus|train|toll|flight/.test(t))return 'Travel';
+    if(/recharge|electric|water|gas|bill|rent|broadband|dth|insurance|emi/.test(t))return 'Bills';
+    if(/pharm|medic|clinic|hospital|lab|doctor/.test(t))return 'Health';
+    if(/shop|store|amazon|flipkart|mall|fashion|myntra/.test(t))return 'Shopping';
+    return 'Other'}
+  function guessApp(t){t=(t||'').toLowerCase();
+    if(/google|gpay/.test(t))return 'Google Pay';if(/phone/.test(t))return 'PhonePe';if(/paytm/.test(t))return 'Paytm';if(/bhim/.test(t))return 'BHIM';return 'Other UPI app'}
+  $('u-import').addEventListener('click',function(){
+    var lines=$('u-paste').value.split(/\r?\n/).filter(function(l){return l.trim()}),ok=0,bad=0,msg=$('u-msg');
+    lines.forEach(function(l,i){
+      var p=l.split(','),d=p.length>=3?parseDate(p[0]):null,amt=p.length>=3?parseFloat(p[2].replace(/rs\.?|₹|,|\s/gi,'')):NaN,mer=p[1]?p[1].trim():'';
+      if(!d||!mer||!(amt>0)){bad++;return}
+      S.upi.push({id:Date.now()+i,merchant:mer.slice(0,40),amount:amt,date:d,app:guessApp(p[3]),cat:guessCat(mer)});ok++;});
+    if(ok){save();renderOverview();renderUpi();renderCheck();turn(60);$('u-paste').value=''}
+    msg.className=bad?'err':'err ok-msg';
+    msg.textContent=!lines.length?'Paste at least one line first.':'Added '+ok+(ok===1?' payment':' payments')+(bad?', skipped '+bad+(bad===1?' line that was':' lines that were')+' not in the right format.':'.');
+  });
+
+  /* ---------- photo viewer ---------- */
+  function itemFor(key){var k=key.charAt(0),id=key.slice(1),arr=k==='b'?S.bills:k==='x'?S.extras:S.gadgets;return arr.find(function(x){return String(x.id)===id})}
+  function openPhoto(key,from){getPhoto(key).then(function(u){if(!u){toast('That photo is not stored in this browser.');return}lbKey=key;lbFrom=from;$('lb-img').src=u;$('lb').hidden=false;$('lb-close').focus()}).catch(function(){toast('Could not open the photo.')})}
+  function closePhoto(){$('lb').hidden=true;$('lb-img').removeAttribute('src');lbKey=null;if(lbFrom&&lbFrom.focus)lbFrom.focus()}
+  $('lb-close').addEventListener('click',closePhoto);
+  $('lb').addEventListener('click',function(e){if(e.target===this)closePhoto()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('lb').hidden)closePhoto()});
+  $('lb-remove').addEventListener('click',function(){var it=lbKey&&itemFor(lbKey);if(it){it.photo=false;save()}if(lbKey)delPhoto(lbKey);closePhoto();renderBills();renderExtras();renderGadgets()});
+  $('ph-pick').addEventListener('change',function(){
+    var f=this.files&&this.files[0],key=pendingKey;if(!f||!key)return;var it=itemFor(key);
+    shrink(f).then(function(u){return putPhoto(key,u)}).then(function(){if(it){it.photo=true;save();renderBills();renderExtras();renderGadgets()}},function(err){toast(err&&err.message?err.message:'The photo could not be saved.')})});
+
+  /* ---------- due bills on the home tab ---------- */
+  function renderDue(){
+    var rows=[];
+    S.fixed.forEach(function(f){if(!fixedPaid(f))rows.push({fixed:true,id:f.id,name:f.name,amount:f.amount,due:fixedDue(f),key:'f:'+f.id})});
+    S.bills.forEach(function(b){if(!b.paid)rows.push({fixed:false,id:b.id,name:b.name,amount:b.amount,due:b.due,key:'b:'+b.id})});
+    rows.sort(function(a,b){return a.due.localeCompare(b.due)});
+    var shown=rows.slice(0,10);
+    $('due-list').innerHTML=shown.length?shown.map(function(r){var s=status(r.due,false);
+      return '<li class="bill"><button class="chk" type="button" '+(r.fixed?'data-fx-paid="'+esc(r.id)+'"':'data-bill="'+r.id+'"')+' aria-pressed="false" aria-label="Mark '+esc(r.name)+' paid">'+tickSvg+'</button>'+
+        '<div class="nm">'+esc(r.name)+(r.fixed?'<span class="lock" title="Fixed bill">'+lockSvg+'FIXED</span>':'')+'</div><div class="amt">'+m(r.amount)+'</div>'+
+        '<a class="act" href="#pay" data-paybill="'+esc(r.key)+'" style="display:inline-flex;align-items:center;text-decoration:none">Pay</a>'+
+        '<div class="meta">'+fmtDate(r.due)+'</div><span class="pill '+s.k+'">'+s.t+'</span></li>'}).join('')+(rows.length>10?'<li class="empty">+ '+(rows.length-10)+' more in Monthly bills</li>':''):'<li class="empty">Nothing due. Every bill is paid.</li>';}
+  document.addEventListener('click',function(e){var a=e.target.closest('[data-paybill]');if(a){var s=$('p-bill');s.value=a.dataset.paybill;if(s.value===a.dataset.paybill)loadPayee(true)}});
+
+  /* ---------- pay a bill through a UPI app ---------- */
+  var payKey=null;
+  function payOptions(){var o=[];
+    S.fixed.forEach(function(f){if(!fixedPaid(f))o.push({key:'f:'+f.id,name:f.name,amount:f.amount})});
+    S.bills.forEach(function(b){if(!b.paid)o.push({key:'b:'+b.id,name:b.name,amount:b.amount})});return o}
+  function payOpt(){var k=$('p-bill').value;return payOptions().find(function(x){return x.key===k})}
+  function payParams(){
+    var o=payOpt(),upi=$('p-upi').value.trim(),name=$('p-name').value.trim()||(o?o.name:'Bill'),amt=parseFloat($('p-amt').value);
+    var ok=!!o&&/^[A-Za-z0-9._\-]{2,}@[A-Za-z][A-Za-z0-9.\-]+$/.test(upi)&&amt>0;
+    var q=ok?'pa='+encodeURIComponent(upi)+'&pn='+encodeURIComponent(name)+'&am='+amt.toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Bill: '+o.name):'';
+    return {ok:ok,q:q,upi:upi,amt:amt,o:o}}
+  function updateLinks(){
+    var p=payParams();
+    document.querySelectorAll('a.app').forEach(function(a){
+      if(p.ok){a.href=a.dataset.scheme+p.q;a.classList.remove('disabled');a.removeAttribute('aria-disabled')}
+      else{a.href='#pay';a.classList.add('disabled');a.setAttribute('aria-disabled','true')}});
+    $('p-link').textContent=p.ok?'upi://pay?'+p.q:'';$('p-link').hidden=!p.ok;
+    $('p-msg').textContent=!p.o?'Every bill is paid, or none is added yet.':!p.upi?'Enter the UPI ID of who you are paying, such as name@bank.':!p.ok?'Check the UPI ID and the amount.':'';
+    $('p-paid').disabled=!p.o;}
+  function loadPayee(reset){
+    var o=payOpt();
+    if(reset){var po=(o&&S.payees[o.key])||{};$('p-upi').value=po.upi||'';$('p-name').value=po.name||'';$('p-amt').value=o?o.amount:'';payKey=o?o.key:null}
+    updateLinks();}
+  function renderPay(){
+    var sel=$('p-bill'),cur=sel.value,o=payOptions();
+    sel.innerHTML=o.length?o.map(function(x){return '<option value="'+esc(x.key)+'">'+esc(x.name)+' · '+m(x.amount)+'</option>'}).join(''):'<option value="">All bills are paid</option>';
+    if(o.some(function(x){return x.key===cur}))sel.value=cur;
+    loadPayee(sel.value!==payKey);}
+  function copyText(t,okMsg){
+    try{navigator.clipboard.writeText(t).then(function(){toast(okMsg)},function(){toast('Copy was blocked. Select the text and copy it by hand.')})}
+    catch(e){toast('Copy was blocked. Select the text and copy it by hand.')}}
+  $('p-bill').addEventListener('change',function(){loadPayee(true)});
+  ['p-upi','p-name'].forEach(function(id){$(id).addEventListener('input',function(){
+    var o=payOpt();if(o){S.payees[o.key]={upi:$('p-upi').value.trim(),name:$('p-name').value.trim()};save()}updateLinks()})});
+  $('p-amt').addEventListener('input',updateLinks);
+  document.addEventListener('click',function(e){var a=e.target.closest('a.app.disabled');if(a){e.preventDefault();toast('Fill in the UPI ID and amount first.')}});
+  $('p-copy').addEventListener('click',function(){var p=payParams();if(!p.ok){toast('Fill in the UPI ID and amount first.');return}copyText('upi://pay?'+p.q,'Payment link copied.')});
+  $('p-copyid').addEventListener('click',function(){var u=$('p-upi').value.trim();if(!u){toast('Enter the UPI ID first.');return}copyText(u,'UPI ID copied.')});
+  $('p-paid').addEventListener('click',function(){
+    var p=payParams();if(!p.o)return;var k=p.o.key.split(':'),id=k[1];
+    if(k[0]==='f'){var f=S.fixed.find(function(x){return x.id===id});if(f)f.paidMonth=ym()}
+    else{var b=S.bills.find(function(x){return String(x.id)===id});if(b)b.paid=true}
+    if($('p-log').checked)S.upi.push({id:Date.now(),merchant:$('p-name').value.trim()||p.o.name,amount:p.amt>0?p.amt:p.o.amount,date:iso(today()),app:$('p-app').value,cat:'Bills'});
+    save();renderFixed();renderBills();renderUpi();renderCheck();renderOverview();turn(30);toast(p.o.name+' marked as paid.');});
+
+  /* ---------- routing: #gadgets is a separate page ---------- */
+  var VIEWS=['home','bills','extras','upi','pay','gadgets'];
+  function route(){
+    var hs=location.hash.slice(1),v=VIEWS.indexOf(hs)>=0?hs:'home';
+    VIEWS.forEach(function(n){$('view-'+n).hidden=n!==v});
+    document.querySelectorAll('.tab').forEach(function(t){if(t.dataset.tab===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+    var act=document.querySelector('.tab[aria-current]');if(act){var tb=act.parentNode;tb.scrollLeft=act.offsetLeft-(tb.clientWidth-act.offsetWidth)/2}
+    window.scrollTo(0,0);spin();
+  }
+  addEventListener('hashchange',route);
+
+  ['x-date','u-date','g-date'].forEach(function(i){$(i).value=plus(0)});
+  $('f-due').value=plus(7);
+  if(S.avail!==null)$('c-bal').value=S.avail;
+  renderAll();route();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
